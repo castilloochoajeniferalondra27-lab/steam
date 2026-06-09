@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EverTrace - Sistema de Gestión de Chips</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #dbeafe;
+            --danger: #dc2626;
+            --danger-light: #fee2e2;
+            --success: #16a34a;
+            --success-light: #dcfce7;
+            --warning: #f59e0b;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+            --shadow-lg: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Header Principal con Logo */
+        .main-header {
+            background: linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%);
+            color: white;
+            padding: 0;
+            box-shadow: var(--shadow-lg);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-container {
+            flex-shrink: 0;
+            width: 60px;
+            height: 60px;
+            background: white;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+            transition: transform 0.2s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .logo-container:hover {
+            transform: scale(1.05);
+        }
+
+        .logo-container:hover .logo-edit-overlay {
+            opacity: 1;
+        }
+
+        .logo-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            padding: 8px;
+        }
+
+        .logo-placeholder {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+        }
+
+        .logo-placeholder small {
+            font-size: 0.6rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .logo-edit-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+            border-radius: 16px;
+        }
+
+        .logo-edit-overlay span {
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .header-text {
+            flex: 1;
+        }
+
+        .main-header h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .main-header p {
+            opacity: 0.85;
+            font-size: 0.85rem;
+            margin-top: 0.15rem;
+        }
+
+        .header-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            backdrop-filter: blur(4px);
+            margin-left: auto;
+            white-space: nowrap;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            background: var(--card);
+            padding: 0.5rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            overflow-x: auto;
+        }
+
+        .tab {
+            flex: 1;
+            min-width: 120px;
+            padding: 0.875rem 1rem;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.9rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            white-space: nowrap;
+        }
+
+        .tab.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3);
+        }
+
+        .tab:hover:not(.active) {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .panel {
+            display: none;
+        }
+
+        .panel.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .card-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .required::after {
+            content: " *";
+            color: var(--danger);
+        }
+
+        input, select, textarea {
+            padding: 0.875rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            background: white;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .hint {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        /* FOTO DE PERFIL - CORREGIDO CON LABEL WRAPPER */
+        .photo-upload-wrapper {
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+            margin: 0 auto;
+        }
+
+        .photo-upload-wrapper input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .photo-upload {
+            width: 150px;
+            height: 150px;
+            border: 3px dashed var(--border);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            background: var(--bg);
+            position: relative;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .photo-upload-wrapper:hover .photo-upload {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .photo-upload.has-image {
+            border-style: solid;
+            border-color: var(--primary);
+        }
+
+        .photo-upload img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .photo-upload .upload-text {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .photo-upload .upload-text span {
+            font-size: 2rem;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        #logoInput {
+            display: none;
+        }
+
+        .tags-input-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            min-height: 50px;
+            align-items: center;
+        }
+
+        .tags-input-container:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        .tag {
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 0.375rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: tagIn 0.2s ease;
+        }
+
+        @keyframes tagIn {
+            from { transform: scale(0); }
+            to { transform: scale(1); }
+        }
+
+        .tag .remove-tag {
+            cursor: pointer;
+            font-weight: 700;
+            opacity: 0.7;
+        }
+
+        .tag .remove-tag:hover {
+            opacity: 1;
+        }
+
+        .tag-input {
+            border: none;
+            outline: none;
+            flex: 1;
+            min-width: 100px;
+            padding: 0.5rem;
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            padding: 0.875rem 1.5rem;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(22, 163, 74, 0.2);
+        }
+
+        .btn-success:hover {
+            background: #15803d;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--border);
+            color: var(--text);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        .btn-lg {
+            padding: 1.125rem 2rem;
+            font-size: 1.05rem;
+        }
+
+        .btn-whatsapp {
+            background: #25d366;
+            color: white;
+        }
+
+        .btn-whatsapp:hover {
+            background: #128c7e;
+            transform: translateY(-1px);
+        }
+
+        .profiles-list {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .profile-item {
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .profile-item:hover {
+            border-color: var(--primary);
+            box-shadow: var(--shadow);
+            transform: translateX(4px);
+        }
+
+        .profile-item-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--primary-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .profile-item-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .profile-item-info {
+            flex: 1;
+        }
+
+        .profile-item-name {
+            font-weight: 700;
+            font-size: 1.05rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .profile-item-meta {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .profile-item-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: none;
+            background: var(--bg);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            background: var(--primary-light);
+            transform: scale(1.1);
+        }
+
+        .icon-btn.delete:hover {
+            background: var(--danger-light);
+        }
+
+        .nfc-code-container {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 1.5rem;
+            border-radius: 16px;
+            font-family: 'Courier New', monospace;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nfc-code-container::before {
+            content: "JSON DATA FOR NFC CHIP";
+            position: absolute;
+            top: 0.5rem;
+            right: 0.75rem;
+            font-size: 0.65rem;
+            opacity: 0.5;
+            letter-spacing: 0.1em;
+        }
+
+        .nfc-code {
+            font-size: 0.8rem;
+            line-height: 1.6;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            left: 0.75rem;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .qr-section {
+            text-align: center;
+            padding: 2rem;
+            background: var(--success-light);
+            border-radius: 16px;
+            border: 2px dashed var(--success);
+        }
+
+        .qr-placeholder {
+            width: 200px;
+            height: 200px;
+            background: white;
+            margin: 0 auto 1rem;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            box-shadow: var(--shadow);
+        }
+
+        /* Mapa en Tiempo Real */
+        .map-container {
+            width: 100%;
+            height: 300px;
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+            background: var(--bg);
+            border: 2px solid var(--border);
+        }
+
+        .map-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .map-loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg);
+            z-index: 10;
+        }
+
+        .map-loading.hidden {
+            display: none;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .location-info {
+            background: var(--primary-light);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-left: 4px solid var(--primary);
+        }
+
+        .location-coords {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: var(--primary-dark);
+            font-weight: 600;
+        }
+
+        .location-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: livePulse 1.5s infinite;
+        }
+
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .share-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .emergency-view {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+            margin: -1.5rem -1.5rem 1.5rem -1.5rem;
+        }
+
+        .emergency-view h2 {
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .pulse {
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        .preview-profile-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            padding: 2rem;
+            text-align: center;
+            color: white;
+        }
+
+        .preview-photo {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid white;
+            margin: 0 auto 1rem;
+            overflow: hidden;
+            background: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .preview-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .preview-photo .placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            background: #e0e7ff;
+            color: var(--primary);
+        }
+
+        .preview-name {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .preview-age {
+            opacity: 0.9;
+        }
+
+        .preview-badges {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .preview-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .preview-section {
+            padding: 1.25rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .preview-section:last-child {
+            border-bottom: none;
+        }
+
+        .preview-section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .preview-grid {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .preview-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .preview-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .preview-value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .preview-value.phone {
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        .preview-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .preview-tag {
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .preview-tag.alert {
+            background: var(--danger-light);
+            color: var(--danger);
+        }
+
+        .preview-tag.medical {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .preview-tag.normal {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .preview-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--text);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+
+        /* Modal del Logo */
+        .logo-modal-content {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .logo-preview-large {
+            width: 150px;
+            height: 150px;
+            background: var(--bg);
+            border-radius: 20px;
+            margin: 0 auto 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 3px dashed var(--border);
+        }
+
+        .logo-preview-large img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            padding: 1rem;
+        }
+
+        .logo-preview-large .placeholder-large {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin: 1rem 0;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--bg);
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .upload-area span {
+            font-size: 2.5rem;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        @media (max-width: 640px) {
+            .header-content {
+                padding: 0.75rem 1rem;
+            }
+            
+            .logo-container {
+                width: 48px;
+                height: 48px;
+                border-radius: 12px;
+            }
+            
+            .main-header h1 {
+                font-size: 1.2rem;
+            }
+            
+            .main-header p {
+                font-size: 0.75rem;
+            }
+            
+            .header-badge {
+                display: none;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .preview-actions {
+                grid-template-columns: 1fr;
+            }
+            
+            .profile-item {
+                flex-wrap: wrap;
+            }
+            
+            .profile-item-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            .share-options {
+                grid-template-columns: 1fr;
+            }
+
+            .map-container {
+                height: 250px;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header con Logo -->
+    <header class="main-header">
+        <div class="header-content">
+            <!-- Logo Container - Click para cambiar -->
+            <div class="logo-container" id="logoContainer" onclick="openLogoModal()" title="Cambiar logo">
+                <div class="logo-placeholder" id="logoPlaceholder">
+                    ET
+                    <small>LOGO</small>
+                </div>
+                <div class="logo-edit-overlay">
+                    <span>✏️</span>
+                </div>
+            </div>
+            
+            <div class="header-text">
+                <h1>EverTrace</h1>
+                <p>Sistema de gestión de chips de emergencia</p>
+            </div>
+            
+            <div class="header-badge">STEAM 2026</div>
+        </div>
+    </header>
+
+    <!-- Input oculto para logo -->
+    <input type="file" id="logoInput" accept="image/*" onchange="handleLogoUpload(event)">
+
+    <div class="container">
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('editor')">
+                ✏️ Registrar Perfil
+            </button>
+            <button class="tab" onclick="switchTab('list')">
+                👥 Mis Perfiles
+            </button>
+            <button class="tab" onclick="switchTab('preview')">
+                👁️ Simular Escaneo
+            </button>
+        </div>
+
+        <!-- PANEL: EDITOR -->
+        <div id="panel-editor" class="panel active">
+            <form id="profileForm" onsubmit="saveProfile(event)">
+                
+                <!-- Foto de Perfil - CORREGIDO -->
+                <div class="card" style="text-align: center;">
+                    <div class="card-body">
+                        <label class="photo-upload-wrapper" id="photoWrapper">
+                            <input type="file" id="photoInput" accept="image/*" onchange="handlePhotoUpload(event)">
+                            <div class="photo-upload" id="photoUpload">
+                                <div class="upload-text">
+                                    <span>📷</span>
+                                    <div>Subir foto</div>
+                                </div>
+                            </div>
+                        </label>
+                        <p class="hint" style="margin-top: 0.75rem;">Toca el círculo para subir una foto del perfil</p>
+                    </div>
+                </div>
+
+                <!-- Datos Personales -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">👤 Datos Personales</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-grid">
+                            <div class="form-group full-width">
+                                <label class="required">Nombre Completo</label>
+                                <input type="text" id="fullName" placeholder="Ej: María Elena Rodríguez" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="required">Edad</label>
+                                <input type="number" id="age" placeholder="Ej: 8" min="0" max="120" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="required">Género</label>
+                                <select id="gender" required>
+                                    <option value="">Seleccionar...</option>
+                                    <option value="Femenino">Femenino</option>
+                                    <option value="Masculino">Masculino</option>
+                                    <option value="Otro">Otro</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Tipo de Sangre</label>
+                                <select id="bloodType">
+                                    <option value="">No especificado</option>
+                                    <option value="A+">A+</option>
+                                    <option value="A-">A-</option>
+                                    <option value="B+">B+</option>
+                                    <option value="B-">B-</option>
+                                    <option value="AB+">AB+</option>
+                                    <option value="AB-">AB-</option>
+                                    <option value="O+">O+</option>
+                                    <option value="O-">O-</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contacto de Emergencia -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">📞 Contacto de Emergencia</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-grid">
+                            <div class="form-group full-width">
+                                <label class="required">Nombre del Familiar</label>
+                                <input type="text" id="contactName" placeholder="Ej: Carlos Rodríguez (Padre)" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="required">Teléfono Principal</label>
+                                <input type="tel" id="contactPhone" placeholder="Ej: 55 1234 5678" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Teléfono Secundario</label>
+                                <input type="tel" id="contactPhone2" placeholder="Ej: 55 9876 5432">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ubicación -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">🏠 Ubicación</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="required">Colonia</label>
+                                <input type="text" id="colony" placeholder="Ej: Narvarte Poniente" required>
+                            </div>
+                            <div class="form-group full-width">
+                                <label class="required">Dirección Completa</label>
+                                <textarea id="address" placeholder="Ej: Calzada de Tlalpan 456, Int. 302, Benito Juárez, CDMX" required></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Características -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">⚠️ Características Importantes</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label>Características físicas o de comportamiento</label>
+                            <div class="tags-input-container" id="tagsContainer" onclick="document.getElementById('tagInput').focus()">
+                                <input type="text" class="tag-input" id="tagInput" placeholder="Escribe y presiona Enter..." onkeydown="handleTagInput(event)">
+                            </div>
+                            <p class="hint">Ej: Usa lentes, No habla español, Autismo, Sordo, etc.</p>
+                        </div>
+                        
+                        <div style="margin-top: 1rem;">
+                            <label style="margin-bottom: 0.5rem; display: block;">Tipo de alerta para cada característica:</label>
+                            <div id="tagTypesContainer" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Información Médica -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">🏥 Información Médica</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group full-width">
+                            <label>Condiciones médicas o alergias</label>
+                            <textarea id="conditions" placeholder="Ej: Autismo leve, asma controlada, alérgica a penicilina..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success btn-full btn-lg">
+                    💾 Guardar Perfil y Generar Chip
+                </button>
+            </form>
+        </div>
+
+        <!-- PANEL: LISTA DE PERFILES -->
+        <div id="panel-list" class="panel">
+            <div id="profilesListContainer">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📭</div>
+                    <h3>No hay perfiles guardados</h3>
+                    <p>Ve a "Registrar Perfil" para crear el primero</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL: PREVIEW / SIMULACIÓN -->
+        <div id="panel-preview" class="panel">
+            <div id="previewContainer">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📡</div>
+                    <h3>Selecciona un perfil para simular</h3>
+                    <p>Primero guarda un perfil en "Registrar Perfil" y luego simula cómo se vería al escanear el chip NFC</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal del Logo -->
+    <div id="logoModal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem;">
+        <div style="background: white; border-radius: 20px; max-width: 450px; width: 100%;">
+            <div style="padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-size: 1.25rem; font-weight: 700;">🎨 Personalizar Logo</h2>
+                <button onclick="closeLogoModal()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">✕</button>
+            </div>
+            <div class="logo-modal-content">
+                <div class="logo-preview-large" id="logoPreviewLarge">
+                    <div class="placeholder-large" id="logoPlaceholderLarge">ET</div>
+                </div>
+                
+                <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.9rem;">
+                    Sube el logo oficial de EverTrace
+                </p>
+
+                <div class="upload-area" onclick="document.getElementById('logoInput').click()">
+                    <span>📁</span>
+                    <div style="font-weight: 600; color: var(--text);">Seleccionar archivo</div>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">PNG, JPG o SVG (máx. 2MB)</div>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+                    <button class="btn btn-outline btn-full" onclick="resetLogo()">
+                        🔄 Restaurar Default
+                    </button>
+                    <button class="btn btn-primary btn-full" onclick="closeLogoModal()">
+                        ✅ Guardar Cambios
+                    </button>
+                </div>
+
+                <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 1rem;">
+                    💡 Recomendación: Usa una imagen cuadrada con fondo transparente para mejor resultado
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Código NFC -->
+    <div id="nfcModal" class="hidden" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem;">
+        <div style="background: white; border-radius: 20px; max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto;">
+            <div style="padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-size: 1.25rem; font-weight: 700;">📟 Datos para el Chip NFC</h2>
+                <button onclick="closeNfcModal()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">✕</button>
+            </div>
+            <div style="padding: 1.5rem;">
+                <p style="margin-bottom: 1rem; color: var(--text-secondary);">Copia este código JSON y grábalo en el chip NFC del dispositivo EverTrace:</p>
+                
+                <div class="nfc-code-container">
+                    <button class="copy-btn" onclick="copyNfcCode()">📋 Copiar</button>
+                    <pre class="nfc-code" id="nfcCode"></pre>
+                </div>
+
+                <div class="qr-section" style="margin-top: 1.5rem;">
+                    <div class="qr-placeholder" id="qrPlaceholder">📱</div>
+                    <p style="font-weight: 600; color: var(--success); margin-bottom: 0.5rem;">Código QR Alternativo</p>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary);">Si el teléfono no tiene NFC, puede escanear este QR para ver el perfil</p>
+                    <button class="btn btn-outline btn-full" style="margin-top: 1rem;" onclick="downloadQR()">
+                        ⬇️ Descargar QR
+                    </button>
+                </div>
+
+                <div style="margin-top: 1.5rem; padding: 1rem; background: var(--primary-light); border-radius: 12px; border-left: 4px solid var(--primary);">
+                    <p style="font-weight: 600; color: var(--primary); margin-bottom: 0.5rem;">💡 Instrucciones:</p>
+                    <ol style="padding-left: 1.25rem; font-size: 0.9rem; color: var(--text);">
+                        <li>Copia el código JSON de arriba</li>
+                        <li>Usa una app como NFC Tools o TagWriter para grabar el chip</li>
+                        <li>Selecciona "Escribir tag" → "Texto/URL" → pega el JSON</li>
+                        <li>Acerca el teléfono al chip NTAG213/215 para grabar</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // Estado global
+        let profiles = JSON.parse(localStorage.getItem('evertrace_profiles')) || [];
+        let currentPhoto = null;
+        let currentTags = [];
+        let editingId = null;
+        let watchId = null;
+        let logoData = localStorage.getItem('evertrace_logo') || null;
+
+        // ============================================
+        // GESTIÓN DEL LOGO OFICIAL
+        // ============================================
+
+        function initLogo() {
+            if (logoData) {
+                applyLogo(logoData);
+            }
+        }
+
+        function applyLogo(imageData) {
+            const container = document.getElementById('logoContainer');
+            container.innerHTML = `
+                <img src="${imageData}" alt="EverTrace Logo" style="padding: 6px;">
+                <div class="logo-edit-overlay">
+                    <span>✏️</span>
+                </div>
+            `;
+            
+            const previewLarge = document.getElementById('logoPreviewLarge');
+            if (previewLarge) {
+                previewLarge.innerHTML = `<img src="${imageData}" alt="Logo Preview" style="padding: 1rem;">`;
+            }
+        }
+
+        function openLogoModal() {
+            document.getElementById('logoModal').classList.remove('hidden');
+            document.getElementById('logoModal').style.display = 'flex';
+            
+            const previewLarge = document.getElementById('logoPreviewLarge');
+            if (logoData) {
+                previewLarge.innerHTML = `<img src="${logoData}" alt="Logo Preview" style="padding: 1rem;">`;
+            } else {
+                previewLarge.innerHTML = `<div class="placeholder-large">ET</div>`;
+            }
+        }
+
+        function closeLogoModal() {
+            document.getElementById('logoModal').classList.add('hidden');
+            document.getElementById('logoModal').style.display = 'none';
+        }
+
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (file.size > 2 * 1024 * 1024) {
+                showToast('❌ El archivo es muy grande. Máximo 2MB');
+                return;
+            }
+
+            if (!file.type.startsWith('image/')) {
+                showToast('❌ Solo se permiten imágenes');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                logoData = e.target.result;
+                localStorage.setItem('evertrace_logo', logoData);
+                applyLogo(logoData);
+                showToast('✅ Logo oficial actualizado');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetLogo() {
+            logoData = null;
+            localStorage.removeItem('evertrace_logo');
+            
+            const container = document.getElementById('logoContainer');
+            container.innerHTML = `
+                <div class="logo-placeholder" id="logoPlaceholder">
+                    ET
+                    <small>LOGO</small>
+                </div>
+                <div class="logo-edit-overlay">
+                    <span>✏️</span>
+                </div>
+            `;
+            
+            const previewLarge = document.getElementById('logoPreviewLarge');
+            previewLarge.innerHTML = `<div class="placeholder-large">ET</div>`;
+            
+            showToast('🔄 Logo restaurado al default');
+        }
+
+        // ============================================
+        // RESTO DE FUNCIONALIDADES (IGUAL QUE ANTES)
+        // ============================================
+
+        function handleTagInput(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                const input = event.target;
+                const value = input.value.trim();
+                if (value && !currentTags.find(t => t.text === value)) {
+                    currentTags.push({ text: value, type: 'normal' });
+                    input.value = '';
+                    renderTags();
+                }
+            }
+        }
+
+        function renderTags() {
+            const container = document.getElementById('tagsContainer');
+            const input = document.getElementById('tagInput');
+            
+            const existingTags = container.querySelectorAll('.tag');
+            existingTags.forEach(t => t.remove());
+
+            currentTags.forEach((tag, index) => {
+                const tagEl = document.createElement('span');
+                tagEl.className = 'tag';
+                tagEl.innerHTML = `
+                    ${tag.text}
+                    <span class="remove-tag" onclick="removeTag(${index})">×</span>
+                `;
+                container.insertBefore(tagEl, input);
+            });
+
+            renderTagTypes();
+        }
+
+        function removeTag(index) {
+            currentTags.splice(index, 1);
+            renderTags();
+        }
+
+        function renderTagTypes() {
+            const container = document.getElementById('tagTypesContainer');
+            if (currentTags.length === 0) {
+                container.innerHTML = '<p class="hint">Agrega características arriba para definir su tipo de alerta</p>';
+                return;
+            }
+
+            container.innerHTML = currentTags.map((tag, index) => `
+                <div style="display: flex; align-items: center; gap: 0.5rem; background: var(--bg); padding: 0.5rem 0.75rem; border-radius: 8px;">
+                    <span style="font-size: 0.85rem; font-weight: 500;">${tag.text}:</span>
+                    <select onchange="updateTagType(${index}, this.value)" style="padding: 0.25rem 0.5rem; border-radius: 6px; border: 1px solid var(--border); font-size: 0.8rem;">
+                        <option value="normal" ${tag.type === 'normal' ? 'selected' : ''}>Normal</option>
+                        <option value="alert" ${tag.type === 'alert' ? 'selected' : ''}>⚠️ Alerta</option>
+                        <option value="medical" ${tag.type === 'medical' ? 'selected' : ''}>🏥 Médica</option>
+                    </select>
+                </div>
+            `).join('');
+        }
+
+        function updateTagType(index, type) {
+            currentTags[index].type = type;
+        }
+
+        // Foto de perfil - CORREGIDO CON VALIDACIONES
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) {
+                showToast('❌ No se seleccionó ninguna imagen');
+                return;
+            }
+
+            if (!file.type.startsWith('image/')) {
+                showToast('❌ Solo se permiten imágenes');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                currentPhoto = e.target.result;
+                const upload = document.getElementById('photoUpload');
+                upload.innerHTML = `<img src="${currentPhoto}" alt="Foto de perfil">`;
+                upload.classList.add('has-image');
+                showToast('✅ Foto cargada correctamente');
+            };
+            reader.onerror = () => {
+                showToast('❌ Error al leer la imagen');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveProfile(event) {
+            event.preventDefault();
+
+            const profile = {
+                id: editingId || Date.now().toString(),
+                name: document.getElementById('fullName').value,
+                age: parseInt(document.getElementById('age').value),
+                gender: document.getElementById('gender').value,
+                bloodType: document.getElementById('bloodType').value,
+                photo: currentPhoto,
+                contact: {
+                    name: document.getElementById('contactName').value,
+                    phone: document.getElementById('contactPhone').value,
+                    phone2: document.getElementById('contactPhone2').value
+                },
+                location: {
+                    colony: document.getElementById('colony').value,
+                    address: document.getElementById('address').value
+                },
+                characteristics: [...currentTags],
+                medical: {
+                    bloodType: document.getElementById('bloodType').value,
+                    conditions: document.getElementById('conditions').value
+                },
+                createdAt: editingId ? (profiles.find(p => p.id === editingId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
+            };
+
+            if (editingId) {
+                const index = profiles.findIndex(p => p.id === editingId);
+                profiles[index] = profile;
+                showToast('✅ Perfil actualizado correctamente');
+            } else {
+                profiles.push(profile);
+                showToast('✅ Perfil guardado correctamente');
+            }
+
+            localStorage.setItem('evertrace_profiles', JSON.stringify(profiles));
+            
+            showNfcModal(profile);
+            
+            resetForm();
+            renderProfilesList();
+        }
+
+        function resetForm() {
+            document.getElementById('profileForm').reset();
+            currentPhoto = null;
+            currentTags = [];
+            editingId = null;
+            document.getElementById('photoUpload').innerHTML = `
+                <div class="upload-text">
+                    <span>📷</span>
+                    <div>Subir foto</div>
+                </div>
+            `;
+            document.getElementById('photoUpload').classList.remove('has-image');
+            renderTags();
+        }
+
+        function showNfcModal(profile) {
+            const nfcData = {
+                evertrace: true,
+                version: "1.0",
+                profileId: profile.id,
+                name: profile.name,
+                age: profile.age,
+                gender: profile.gender,
+                bloodType: profile.bloodType,
+                contact: profile.contact,
+                location: profile.location,
+                characteristics: profile.characteristics,
+                medical: profile.medical,
+                emergencyUrl: `https://evertrace.app/emergency/${profile.id}`
+            };
+
+            document.getElementById('nfcCode').textContent = JSON.stringify(nfcData, null, 2);
+            document.getElementById('nfcModal').classList.remove('hidden');
+            document.getElementById('nfcModal').style.display = 'flex';
+        }
+
+        function closeNfcModal() {
+            document.getElementById('nfcModal').classList.add('hidden');
+            document.getElementById('nfcModal').style.display = 'none';
+        }
+
+        function copyNfcCode() {
+            const code = document.getElementById('nfcCode').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                showToast('📋 Código copiado al portapapeles');
+            });
+        }
+
+        function downloadQR() {
+            showToast('📱 En producción: Se descargaría el QR generado');
+        }
+
+        function renderProfilesList() {
+            const container = document.getElementById('profilesListContainer');
+            
+            if (profiles.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <h3>No hay perfiles guardados</h3>
+                        <p>Ve a "Registrar Perfil" para crear el primero</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-weight: 600; color: var(--text-secondary);">${profiles.length} perfil(es) guardado(s)</span>
+                    <button class="btn btn-outline" onclick="exportAllData()">📥 Exportar Todo</button>
+                </div>
+                <div class="profiles-list">
+                    ${profiles.map(p => `
+                        <div class="profile-item" onclick="simulateScan('${p.id}')">
+                            <div class="profile-item-avatar">
+                                ${p.photo ? `<img src="${p.photo}" alt="">` : '👤'}
+                            </div>
+                            <div class="profile-item-info">
+                                <div class="profile-item-name">${p.name}</div>
+                                <div class="profile-item-meta">${p.age} años • ${p.gender} • ${p.location.colony}</div>
+                            </div>
+                            <div class="profile-item-actions" onclick="event.stopPropagation()">
+                                <button class="icon-btn" onclick="editProfile('${p.id}')" title="Editar">✏️</button>
+                                <button class="icon-btn" onclick="showNfcModalById('${p.id}')" title="Ver código NFC">📟</button>
+                                <button class="icon-btn delete" onclick="deleteProfile('${p.id}')" title="Eliminar">🗑️</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function showNfcModalById(id) {
+            const profile = profiles.find(p => p.id === id);
+            if (profile) showNfcModal(profile);
+        }
+
+        function editProfile(id) {
+            const profile = profiles.find(p => p.id === id);
+            if (!profile) return;
+
+            editingId = id;
+            
+            document.getElementById('fullName').value = profile.name;
+            document.getElementById('age').value = profile.age;
+            document.getElementById('gender').value = profile.gender;
+            document.getElementById('bloodType').value = profile.bloodType || '';
+            document.getElementById('contactName').value = profile.contact.name;
+            document.getElementById('contactPhone').value = profile.contact.phone;
+            document.getElementById('contactPhone2').value = profile.contact.phone2 || '';
+            document.getElementById('colony').value = profile.location.colony;
+            document.getElementById('address').value = profile.location.address;
+            document.getElementById('conditions').value = profile.medical.conditions || '';
+
+            if (profile.photo) {
+                currentPhoto = profile.photo;
+                document.getElementById('photoUpload').innerHTML = `<img src="${currentPhoto}" alt="Foto">`;
+                document.getElementById('photoUpload').classList.add('has-image');
+            }
+
+            currentTags = [...profile.characteristics];
+            renderTags();
+
+            switchTab('editor');
+            showToast('✏️ Editando perfil: ' + profile.name);
+        }
+
+        function deleteProfile(id) {
+            if (!confirm('¿Estás seguro de eliminar este perfil?')) return;
+            
+            profiles = profiles.filter(p => p.id !== id);
+            localStorage.setItem('evertrace_profiles', JSON.stringify(profiles));
+            renderProfilesList();
+            showToast('🗑️ Perfil eliminado');
+        }
+
+        function exportAllData() {
+            const dataStr = JSON.stringify(profiles, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `evertrace_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            showToast('📥 Datos exportados');
+        }
+
+        function startRealTimeLocation(profile) {
+            const container = document.getElementById('locationSection');
+            const mapIframe = document.getElementById('mapIframe');
+            const loadingDiv = document.getElementById('mapLoading');
+            const coordsDiv = document.getElementById('liveCoords');
+            const statusDiv = document.getElementById('liveStatus');
+            
+            container.classList.remove('hidden');
+            loadingDiv.classList.remove('hidden');
+            
+            if (!navigator.geolocation) {
+                showToast('❌ Geolocalización no soportada en este dispositivo');
+                return;
+            }
+
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+            }
+
+            watchId = navigator.geolocation.watchPosition(
+                (position) => {
+                    const { latitude, longitude, accuracy } = position.coords;
+                    
+                    loadingDiv.classList.add('hidden');
+                    
+                    coordsDiv.textContent = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+                    statusDiv.innerHTML = `
+                        <span class="live-dot"></span>
+                        Ubicación activa • Precisión: ${Math.round(accuracy)}m • Actualizando...
+                    `;
+                    
+                    const osmUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${longitude-0.01}%2C${latitude-0.01}%2C${longitude+0.01}%2C${latitude+0.01}&layer=mapnik&marker=${latitude}%2C${longitude}`;
+                    
+                    mapIframe.src = osmUrl;
+                    
+                    window.currentLocation = { latitude, longitude, accuracy };
+                },
+                (error) => {
+                    loadingDiv.classList.add('hidden');
+                    let errorMsg = 'Error al obtener ubicación';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg = 'Permiso de ubicación denegado';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg = 'Ubicación no disponible';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg = 'Tiempo de espera agotado';
+                            break;
+                    }
+                    statusDiv.innerHTML = `❌ ${errorMsg}`;
+                    showToast(`❌ ${errorMsg}`);
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        function stopRealTimeLocation() {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+            const container = document.getElementById('locationSection');
+            if (container) container.classList.add('hidden');
+        }
+
+        function shareLocationWhatsApp(profile) {
+            if (!window.currentLocation) {
+                showToast('❌ Primero activa la ubicación en tiempo real');
+                return;
+            }
+            
+            const { latitude, longitude } = window.currentLocation;
+            const mapsUrl = `https://www.google.com/maps?q=${latitude},${longitude}`;
+            const message = `🚨 ALERTA EVERTRACE 🚨\n\nHe encontrado a *${profile.name}*.\n\n📍 Mi ubicación actual (tiempo real):\n${mapsUrl}\n\n📞 Contacto del familiar: ${profile.contact.phone}\n\nPor favor, comunícate conmigo urgentemente.`;
+            
+            const whatsappUrl = `https://wa.me/${profile.contact.phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+            showToast('📱 Abriendo WhatsApp...');
+        }
+
+        function shareLocationSMS(profile) {
+            if (!window.currentLocation) {
+                showToast('❌ Primero activa la ubicación en tiempo real');
+                return;
+            }
+            
+            const { latitude, longitude } = window.currentLocation;
+            const message = `ALERTA EVERTRACE: He encontrado a ${profile.name}. Mi ubicacion: https://maps.google.com/?q=${latitude},${longitude}. Contactame urgente.`;
+            
+            const smsUrl = `sms:${profile.contact.phone}?body=${encodeURIComponent(message)}`;
+            window.location.href = smsUrl;
+            showToast('📱 Abriendo SMS...');
+        }
+
+        function openDirections(profile) {
+            const destination = encodeURIComponent(profile.location.address);
+            const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
+            window.open(mapsUrl, '_blank');
+            showToast('🗺️ Abriendo ruta hacia el domicilio registrado');
+        }
+
+        function simulateScan(id) {
+            const profile = profiles.find(p => p.id === id);
+            if (!profile) return;
+
+            const container = document.getElementById('previewContainer');
+            
+            container.innerHTML = `
+                <div class="card" style="max-width: 600px; margin: 0 auto; border: 3px solid var(--danger);">
+                    <div class="emergency-view">
+                        <h2>
+                            <span class="pulse"></span>
+                            EVERTRACE - PERFIL DE EMERGENCIA
+                        </h2>
+                    </div>
+                    
+                    <div class="preview-profile-header">
+                        <div class="preview-photo">
+                            ${profile.photo ? `<img src="${profile.photo}" alt="">` : '<div class="placeholder">👤</div>'}
+                        </div>
+                        <div class="preview-name">${profile.name}</div>
+                        <div class="preview-age">${profile.age} años • ${profile.gender}</div>
+                        <div class="preview-badges">
+                            ${profile.bloodType ? `<span class="preview-badge">🩸 ${profile.bloodType}</span>` : ''}
+                            <span class="preview-badge">📍 ${profile.location.colony}</span>
+                        </div>
+                    </div>
+
+                    <div class="preview-section">
+                        <div class="preview-section-title">📞 Contacto de Emergencia</div>
+                        <div class="preview-grid">
+                            <div class="preview-item">
+                                <span class="preview-label">Familiar</span>
+                                <span class="preview-value">${profile.contact.name}</span>
+                            </div>
+                            <div class="preview-item">
+                                <span class="preview-label">Teléfono</span>
+                                <a href="tel:${profile.contact.phone}" class="preview-value phone">📱 ${profile.contact.phone}</a>
+                            </div>
+                            ${profile.contact.phone2 ? `
+                            <div class="preview-item">
+                                <span class="preview-label">Teléfono 2</span>
+                                <a href="tel:${profile.contact.phone2}" class="preview-value phone">📱 ${profile.contact.phone2}</a>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    <div class="preview-section">
+                        <div class="preview-section-title">🏠 Ubicación</div>
+                        <div class="preview-grid">
+                            <div class="preview-item">
+                                <span class="preview-label">Colonia</span>
+                                <span class="preview-value">${profile.location.colony}</span>
+                            </div>
+                            <div class="preview-item">
+                                <span class="preview-label">Dirección</span>
+                                <span class="preview-value" style="white-space: pre-line;">${profile.location.address}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${profile.characteristics.length > 0 ? `
+                    <div class="preview-section">
+                        <div class="preview-section-title">⚠️ Características Importantes</div>
+                        <div class="preview-tags">
+                            ${profile.characteristics.map(c => `
+                                <span class="preview-tag ${c.type}">${c.type === 'alert' ? '⚠️ ' : c.type === 'medical' ? '🏥 ' : ''}${c.text}</span>
+                            `).join('')}
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <div class="preview-section">
+                        <div class="preview-section-title">🏥 Información Médica</div>
+                        <div class="preview-grid">
+                            ${profile.bloodType ? `
+                            <div class="preview-item">
+                                <span class="preview-label">Tipo de Sangre</span>
+                                <span class="preview-value">${profile.bloodType}</span>
+                            </div>
+                            ` : ''}
+                            <div class="preview-item">
+                                <span class="preview-label">Condiciones</span>
+                                <span class="preview-value">${profile.medical.conditions || 'Ninguna especificada'}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="preview-section hidden" id="locationSection" style="background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);">
+                        <div class="preview-section-title" style="color: #0369a1;">
+                            📡 Ubicación en Tiempo Real
+                        </div>
+                        
+                        <div class="map-container">
+                            <div class="map-loading" id="mapLoading">
+                                <div class="spinner"></div>
+                                <p style="color: var(--text-secondary); font-size: 0.9rem;">Obteniendo ubicación GPS...</p>
+                                <p style="color: var(--text-secondary); font-size: 0.75rem; margin-top: 0.5rem;">Asegúrate de tener el GPS activado</p>
+                            </div>
+                            <iframe id="mapIframe" style="width: 100%; height: 100%; border: none;"></iframe>
+                        </div>
+
+                        <div class="location-info">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                                <div>
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Coordenadas GPS:</span>
+                                    <div class="location-coords" id="liveCoords">Esperando señal...</div>
+                                </div>
+                                <div class="location-status" id="liveStatus">
+                                    <span style="color: var(--text-secondary);">Presiona "Activar GPS" para comenzar</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="share-options">
+                            <button class="btn btn-primary" onclick="startRealTimeLocation(currentProfile)">
+                                📡 Activar GPS en Vivo
+                            </button>
+                            <button class="btn btn-outline" onclick="openDirections(currentProfile)">
+                                🗺️ Ruta al Domicilio
+                            </button>
+                            <button class="btn btn-whatsapp" onclick="shareLocationWhatsApp(currentProfile)">
+                                💬 WhatsApp al Familiar
+                            </button>
+                            <button class="btn btn-primary" onclick="shareLocationSMS(currentProfile)">
+                                ✉️ SMS al Familiar
+                            </button>
+                        </div>
+
+                        <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.75rem; text-align: center;">
+                            ⚠️ La ubicación se actualiza automáticamente mientras te mueves. Presiona "Activar GPS" para comenzar el seguimiento.
+                        </p>
+                    </div>
+
+                    <div style="padding: 1.5rem; background: var(--bg);">
+                        <div class="preview-actions">
+                            <a href="tel:${profile.contact.phone}" class="btn btn-primary">📞 Llamar Familiar</a>
+                            <button class="btn btn-danger" onclick="if(confirm('¿Llamar a Emergencias 911?')) window.location.href='tel:911'">🚨 911</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 1.5rem; color: var(--text-secondary); font-size: 0.85rem;">
+                    <p>Esta es una <strong>simulación</strong> de cómo se vería el perfil al escanear el chip NFC</p>
+                    <p style="margin-top: 0.5rem;">En la vida real, esta pantalla aparecería automáticamente al acercar el teléfono al dispositivo EverTrace</p>
+                </div>
+            `;
+
+            window.currentProfile = profile;
+            document.getElementById('locationSection').classList.remove('hidden');
+            
+            switchTab('preview');
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`panel-${tabName}`).classList.add('active');
+            
+            if (tabName === 'list') renderProfilesList();
+            
+            if (tabName !== 'preview') {
+                stopRealTimeLocation();
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initLogo();
+            renderTags();
+            renderProfilesList();
+        });
+    </script>
+</body>
+</html>
